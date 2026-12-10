@@ -634,7 +634,7 @@
           <h3 class="fp-card-title">Plassering runde for runde</h3>
           <button type="button" class="fp-segbtn fp-reset" id="lop-reset" hidden>Vis alle lag</button>
         </div>
-        <p class="fp-note" id="lop-note">Ligaplass etter hver runde. Trykk på et lagnavn for å følge ett lag med trendlinje.</p>
+        <p class="fp-note" id="lop-note">Ligaplass etter hver runde. Trykk på et lagnavn eller en linje for å fremheve laget med trendlinje.</p>
         <p class="fp-lop-info" data-draw="lop-info" data-source="lop"></p>
         <div class="fp-chart" data-draw="lop-chart" data-source="lop"></div>
       </div>
@@ -1198,10 +1198,11 @@
     g.selectAll('text.gw').data(gws).join('text').attr('x', (v) => x(v)).attr('y', H - 8).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text((v) => v);
     const line = d3.line().x((r) => x(r.gw)).y((r) => y(r.plass));
     const series = teams.map((t) => ({t, pts: rows.filter((r) => r.lag === t).sort((a, b) => a.gw - b.gw)}));
-    const shown = fpSel ? series.filter((s) => s.t === fpSel) : series;
+    const shown = fpSel ? [...series.filter((s) => s.t !== fpSel), ...series.filter((s) => s.t === fpSel)] : series;
     const grp = g.selectAll('g.s').data(shown, (s) => s.t).join('g').attr('class', 's');
-    grp.append('path').attr('d', (s) => line(s.pts)).attr('fill', 'none').attr('stroke', (s) => colorOf(s.t)).attr('stroke-width', (s) => (fpSel || finalPos[s.t] <= 3 ? 2.25 : 1.5)).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round').style('pointer-events', 'none');
-    grp.selectAll('circle').data((s) => s.pts.map((p) => ({...p, t: s.t}))).join('circle').attr('cx', (p) => x(p.gw)).attr('cy', (p) => y(p.plass)).attr('r', fpSel ? 4.5 : 3).attr('fill', (p) => colorOf(p.t)).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
+    grp.append('path').attr('d', (s) => line(s.pts)).attr('fill', 'none').attr('stroke', (s) => colorOf(s.t)).attr('stroke-width', (s) => (fpSel === s.t ? 3.25 : fpSel ? 1.25 : finalPos[s.t] <= 3 ? 2.25 : 1.5)).attr('stroke-opacity', (s) => (fpSel && fpSel !== s.t ? 0.7 : 1)).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round').style('pointer-events', 'none');
+    grp.append('path').attr('d', (s) => line(s.pts)).attr('fill', 'none').attr('stroke', 'transparent').attr('stroke-width', 16).style('pointer-events', 'stroke').style('cursor', 'pointer').on('click', (e, s) => fpSelect(s.t));
+    grp.selectAll('circle').data((s) => s.pts.map((p) => ({...p, t: s.t}))).join('circle').attr('cx', (p) => x(p.gw)).attr('cy', (p) => y(p.plass)).attr('r', (p) => (fpSel === p.t ? 4.5 : fpSel ? 2.5 : 3)).attr('fill', (p) => colorOf(p.t)).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
     if (fpSel) {
       // trend line (least squares) and value labels for the selected team
       const pts = series.find((s) => s.t === fpSel).pts;
