@@ -1184,6 +1184,8 @@
     let lw = 0;
     for (const t of teams) { probe.text(`${finalPos[t]}. ${t}` + (withTeam ? `  ${navnAv[t]}` : '')); lw = Math.max(lw, probe.node().getComputedTextLength()); }
     probe.remove();
+    // skjult panel gir 0 i måling: bruk tegnantall som minimum
+    lw = Math.max(lw, Math.max(...teams.map((t) => (`${finalPos[t]}. ${t}` + (withTeam ? `  ${navnAv[t]}` : '')).length)) * 7.4);
     const m = {t: 14, r: Math.min(lw + 20, W * 0.46), b: 28, l: 28};
     const x = d3.scalePoint(gws, [m.l, W - m.r]);
     const y = d3.scalePoint(d3.range(1, n + 1), [m.t, H - m.b]);
