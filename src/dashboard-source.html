@@ -283,6 +283,17 @@
   .fp-podium .fp-pts { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); font-variant-numeric: tabular-nums; }
   .fp-month-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); }
   .fp-month-gw { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .fp-wide { grid-column: 1 / -1; }
+  .fp-rp { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--cds-gap-md); }
+  .fp-rp-cell { position: relative; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 8px 10px 4px; min-width: 0; }
+  .fp-rp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .fp-rp-name { font-weight: 700; font-size: 14px; }
+  .fp-rp-name small { font-weight: 400; color: var(--color-fg-muted); margin-left: 4px; }
+  .fp-rp-avg { font-size: 12px; color: var(--color-fg-muted); white-space: nowrap; }
+  .fp-rp-avg b { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+  .fp-rp-facts { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--color-fg-muted); margin-top: 2px; }
+  .fp-rp-facts b { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+  .fp-rp-svg { display: block; width: 100%; }
   .fp-chart { position: relative; min-height: 340px; }
   .fp-video { display: block; width: 100%; max-width: 420px; margin: 8px auto; border-radius: 12px; background: #0b1220; aspect-ratio: 9 / 16; }
   .fp-gw-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 16px; font-size: var(--cds-font-size-caption); }
@@ -633,7 +644,7 @@
   </section>
 
   <section class="fp-panel" id="oversikt" role="tabpanel" hidden>
-    <h2 class="fp-h2">Sammenlagt etter GW1–15</h2>
+    <h2 class="fp-h2">Sammenlagt etter GW1–16</h2>
     <div class="fp-grid">
       <div class="fp-card">
         <div class="fp-card-head">
@@ -663,7 +674,7 @@
             </div>
           </div>
         </div>
-        <p class="fp-note">Netto = GW-poeng minus hits. Kvartal: 1 = aug–sep, 2 = okt–des, 3 = jan–mar, 4 = apr–mai. Månedene følger FPLs måneder: aug = GW1–2, sep = GW3–5, okt = GW6–9, nov = GW10–12, des = GW13–15.</p>
+        <p class="fp-note">Netto = GW-poeng minus hits. Kvartal: 1 = aug–sep, 2 = okt–des, 3 = jan–mar, 4 = apr–mai. Månedene følger FPLs måneder: aug = GW1–2, sep = GW3–5, okt = GW6–9, nov = GW10–12, des = GW13–16.</p>
         <div class="fp-scroll">
           <table class="fp-table" data-source="tabell_p" data-row-key="periode,lag">
             <thead><tr>
@@ -689,6 +700,13 @@
         <p class="fp-note" id="lop-note">Ligaplass etter hver runde. Trykk på et lagnavn eller en linje for å fremheve laget med trendlinje.</p>
         <p class="fp-lop-info" data-draw="lop-info" data-source="lop"></p>
         <div class="fp-chart" data-draw="lop-chart" data-source="lop"></div>
+      </div>
+      <div class="fp-card fp-wide" id="rundeplass-kort" data-embeddable>
+        <div class="fp-card-head">
+          <h3 class="fp-card-title">Rundeplassering i Moneyball-ligaen</h3>
+        </div>
+        <p class="fp-note">Hvor hver spiller havnet i ligaen på rundens poeng alene (netto etter hits), runde for runde. 1 er rundens beste, 9 er rundens dårligste, og likt gir delt plass. Gull er rundeseier, rødt er sisteplass, og den stiplede linjen er spillerens snitt. Sortert etter snittplassering. Pek på et punkt for å se runden.</p>
+        <div class="fp-rp" data-draw="rp-chart" data-source="rundeplass rundeplass_snitt"></div>
       </div>
       <div class="fp-card">
         <div class="fp-card-head">
@@ -747,7 +765,7 @@
       <div class="fp-card">
         <h3 class="fp-card-title">Free Hit</h3>
         <p class="fp-note">Poeng fra de elleve i FH-runden.</p>
-        <p class="fp-empty fp-fh-none" hidden>Ingen i ligaen har brukt Free Hit i GW1–15.</p>
+        <p class="fp-empty fp-fh-none" hidden>Ingen i ligaen har brukt Free Hit i GW1–16.</p>
         <div class="fp-scroll fp-fh-some" hidden>
           <table class="fp-table" data-source="chipliga" data-row-key="chip,lag">
             <thead><tr>
@@ -775,6 +793,7 @@
         <table class="fp-table fp-matrix" data-source="matrise" data-row-key="lag">
           <thead><tr>
             <th data-field="lag" class="fp-l">Spiller</th>
+            <th data-field="gw16" class="fp-gw">R16</th>
             <th data-field="gw15" class="fp-gw">R15</th>
             <th data-field="gw14" class="fp-gw">R14</th>
             <th data-field="gw13" class="fp-gw">R13</th>
@@ -857,6 +876,106 @@
 </div>
 
 </div>
+<script>
+  dash.calc('rundeplass', {
+    title: 'Rundeplassering per runde',
+    description: 'Plass i ligaen på rundens netto poeng alene (1 = rundens beste av ni, likt gir delt plass), per lag og runde.',
+    inputs: ['gameweeks'],
+    fn: (gameweeks) => {
+      const gws = [...new Set(gameweeks.map((r) => Number(r.gw)))].sort((a, b) => a - b);
+      const out = [];
+      for (const g of gws) {
+        const rows = gameweeks.filter((r) => Number(r.gw) === g);
+        for (const r of rows) out.push({lag: r.lag, lagnavn: r.lagnavn, gw: g, netto: Number(r.netto), plass: 1 + rows.filter((o) => Number(o.netto) > Number(r.netto)).length});
+      }
+      return out;
+    }
+  });
+
+  dash.calc('rundeplass_snitt', {
+    title: 'Rundeplassering, sesongen samlet',
+    description: 'Per lag: snittplassering i rundene, antall rundeseire, topp 3-plasser og sisteplasser, sortert etter snitt.',
+    inputs: ['gameweeks'],
+    fn: (gameweeks) => {
+      const gws = [...new Set(gameweeks.map((r) => Number(r.gw)))];
+      const t = {};
+      for (const g of gws) {
+        const rows = gameweeks.filter((r) => Number(r.gw) === g);
+        const n = rows.length;
+        for (const r of rows) {
+          const p = 1 + rows.filter((o) => Number(o.netto) > Number(r.netto)).length;
+          const s = t[r.lag] || (t[r.lag] = {lag: r.lag, lagnavn: r.lagnavn, sum: 0, n: 0, seire: 0, topp3: 0, sist: 0});
+          s.sum += p; s.n += 1; if (p === 1) s.seire += 1; if (p <= 3) s.topp3 += 1;
+          if (!rows.some((o) => Number(o.netto) < Number(r.netto))) s.sist += 1;
+        }
+      }
+      return Object.values(t).map((s) => ({lag: s.lag, lagnavn: s.lagnavn, snitt: Math.round((s.sum / s.n) * 100) / 100, runder: s.n, seire: s.seire, topp3: s.topp3, sist: s.sist}))
+        .sort((a, b) => a.snitt - b.snitt || b.seire - a.seire);
+    }
+  });
+
+  dash.draw('rp-chart', (el) => {
+    const d = dash.data('rundeplass'), s = dash.data('rundeplass_snitt');
+    el.replaceChildren();
+    if (d.status !== 'ok' || s.status !== 'ok' || !d.data.length) { el.textContent = '—'; return; }
+    const rows = d.data;
+    const gws = [...new Set(rows.map((r) => r.gw))].sort((a, b) => a - b);
+    const n = Math.max(...rows.map((r) => r.plass), 9);
+    const fmt1 = (v) => new Intl.NumberFormat('nb-NO', {minimumFractionDigits: 1, maximumFractionDigits: 1}).format(v);
+    const cells = [];
+    for (const sum of s.data) {
+      const cell = document.createElement('div'); cell.className = 'fp-rp-cell';
+      const head = document.createElement('div'); head.className = 'fp-rp-head';
+      const nm = document.createElement('span'); nm.className = 'fp-rp-name'; nm.textContent = sum.lag;
+      const sm = document.createElement('small'); sm.textContent = sum.lagnavn; nm.append(sm);
+      const avg = document.createElement('span'); avg.className = 'fp-rp-avg';
+      const ab = document.createElement('b'); ab.textContent = fmt1(sum.snitt);
+      const w = 'lag=' + encodeURIComponent(sum.lag);
+      ab.dataset.source = 'rundeplass_snitt'; ab.dataset.field = 'snitt'; ab.dataset.where = w;
+      avg.append(document.createTextNode('snitt '), ab);
+      head.append(nm, avg);
+      const facts = document.createElement('div'); facts.className = 'fp-rp-facts';
+      for (const [f, label] of [['seire', 'seire'], ['topp3', 'topp 3'], ['sist', 'sist']]) {
+        const sp = document.createElement('span'); const b = document.createElement('b');
+        b.textContent = String(sum[f]); b.dataset.source = 'rundeplass_snitt'; b.dataset.field = f; b.dataset.where = w;
+        sp.append(b, document.createTextNode(' ' + label)); facts.append(sp);
+      }
+      cell.append(head, facts);
+      el.append(cell);
+      cells.push([cell, sum]);
+    }
+    for (const [cell, sum] of cells) {
+      const pts = rows.filter((r) => r.lag === sum.lag).sort((a, b) => a.gw - b.gw);
+      const W = Math.max(200, cell.clientWidth - 20), H = 150;
+      const m = {t: 10, r: 8, b: 20, l: 18};
+      const x = d3.scalePoint(gws, [m.l, W - m.r]);
+      const y = d3.scaleLinear([1, n], [m.t, H - m.b]);
+      const svg = d3.select(cell).append('svg').attr('class', 'fp-rp-svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+        .attr('aria-label', `${sum.lag}: rundeplassering ` + pts.map((p) => `R${p.gw} ${p.plass}`).join(', '));
+      const g = svg.append('g');
+      g.selectAll('line.h').data([1, 3, 5, 7, 9].filter((v) => v <= n)).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).attr('stroke', 'var(--cds-chart-grid)');
+      g.selectAll('text.pos').data([1, 5, 9].filter((v) => v <= n)).join('text').attr('x', m.l - 6).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--color-fg-muted)').text((v) => v);
+      const every = gws.length > 10 ? 5 : 1, lastGw = gws[gws.length - 1];
+      g.selectAll('text.gw').data(gws.filter((v) => v === 1 || (v % every === 0 && lastGw - v >= 3) || v === lastGw)).join('text').attr('x', (v) => x(v)).attr('y', H - 5).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', 'var(--color-fg-muted)').text((v) => 'R' + v);
+      g.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(sum.snitt)).attr('y2', y(sum.snitt)).attr('stroke', 'var(--fp-brass)').attr('stroke-width', 1.25).attr('stroke-dasharray', '4 4');
+      g.append('path').attr('d', d3.line().x((p) => x(p.gw)).y((p) => y(p.plass))(pts)).attr('fill', 'none').attr('stroke', 'var(--fp-ink)').attr('stroke-width', 1.75).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+      const col = (p) => (p.plass === 1 ? '#c9a227' : p.plass === n || !rows.some((o) => o.gw === p.gw && o.netto < p.netto) ? '#b8322a' : 'var(--fp-ink)');
+      const tip = document.createElement('div'); tip.className = 'fp-tip'; tip.hidden = true; tip.style.pointerEvents = 'none';
+      cell.append(tip);
+      const show = (e, p) => {
+        tip.replaceChildren();
+        const h = document.createElement('div'); h.className = 'fp-tip-h'; h.textContent = 'Runde ' + p.gw;
+        const b = document.createElement('div'); b.textContent = `${p.plass}. plass · ${p.netto} poeng`;
+        tip.append(h, b); tip.hidden = false;
+        const cw = cell.clientWidth, px = (x(p.gw) / W) * (cell.clientWidth - 20) + 10, py = (y(p.plass) / H) * (svg.node().clientHeight || H) + 46;
+        tip.style.left = Math.max(4, Math.min(cw - 110, px - 50)) + 'px'; tip.style.top = (py + 10) + 'px';
+      };
+      g.selectAll('circle').data(pts).join('circle').attr('cx', (p) => x(p.gw)).attr('cy', (p) => y(p.plass)).attr('r', (p) => (p.plass === 1 || col(p) !== 'var(--fp-ink)' ? 4.5 : 3)).attr('fill', col).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.25);
+      g.selectAll('rect.hit').data(pts).join('rect').attr('x', (p) => x(p.gw) - Math.max(6, (W - m.l - m.r) / gws.length / 2)).attr('y', 0).attr('width', Math.max(12, (W - m.l - m.r) / gws.length)).attr('height', H - m.b).attr('fill', 'transparent')
+        .on('pointerenter', show).on('pointermove', show).on('pointerleave', () => { tip.hidden = true; });
+    }
+  });
+</script>
 <script src="img.js"></script>
 <script src="img2.js"></script>
 <script src="img3.js"></script>
@@ -866,7 +985,7 @@
 
   dash.calc('tabell_p', {
     title: 'Tabell per periode',
-    description: 'Netto, hits, bytter og snitt per lag for hele sesongen, per kvartal og per måned (Aug = GW1–2, Sep = GW3–5, Okt = GW6–9, Nov = GW10–12, Des = GW13–15), rangert på netto.',
+    description: 'Netto, hits, bytter og snitt per lag for hele sesongen, per kvartal og per måned (Aug = GW1–2, Sep = GW3–5, Okt = GW6–9, Nov = GW10–12, Des = GW13–16), rangert på netto.',
     inputs: ['gameweeks'],
     fn: (gameweeks) => {
       const out = [];
@@ -1163,7 +1282,7 @@
     const d = dash.data('matrise');
     tb.replaceChildren();
     if (d.status !== 'ok') return;
-    const gws = [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+    const gws = [16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
     const ext = {};
     for (const g of gws) {
       const v = d.data.map((r) => r['gw' + g]).filter((x) => x != null);
