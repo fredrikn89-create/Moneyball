@@ -283,6 +283,11 @@
   .fp-podium .fp-pts { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); font-variant-numeric: tabular-nums; }
   .fp-month-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); }
   .fp-month-gw { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .fp-vol { display: flex; flex-direction: column; gap: 4px; max-width: 34rem; margin-bottom: 8px; }
+  .fp-vol-row { display: grid; grid-template-columns: 1.4rem 4.5rem 1fr 2.6rem; gap: 8px; align-items: center; font-size: 13px; }
+  .fp-vol-bar { height: 10px; border-radius: 3px; background: var(--fp-ink); opacity: .45; }
+  .fp-vol-row:first-child .fp-vol-bar { background: var(--fp-brass); opacity: 1; }
+  .fp-vol-row b { text-align: right; font-variant-numeric: tabular-nums; }
   .fp-wide { grid-column: 1 / -1; }
   .fp-rp { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--cds-gap-md); }
   .fp-rp-cell { position: relative; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 8px 10px 4px; min-width: 0; }
@@ -725,6 +730,9 @@
           <h3 class="fp-card-title">Rundeplassering i Moneyball-ligaen</h3>
         </div>
         <p class="fp-note">Hvor hver spiller havnet i ligaen på rundens poeng alene (netto etter hits), runde for runde. 1 er rundens beste, 9 er rundens dårligste, og likt gir delt plass. Gull er rundeseier, rødt er sisteplass, og den stiplede linjen er spillerens snitt. Sortert etter snittplassering. Pek på et punkt for å se runden.</p>
+        <h4 class="fp-rec-h">Volatilitet</h4>
+        <p class="fp-note">Hvor mange plasser spilleren i snitt flytter seg fra én runde til den neste. Høyt tall betyr store svingninger.</p>
+        <div class="fp-vol" data-draw="rp-vol" data-source="rundeplass_snitt"></div>
         <div class="fp-rp" data-draw="rp-chart" data-source="rundeplass rundeplass_snitt"></div>
       </div>
       <div class="fp-card">
@@ -913,24 +921,45 @@
 
   dash.calc('rundeplass_snitt', {
     title: 'Rundeplassering, sesongen samlet',
-    description: 'Per lag: snittplassering i rundene, antall rundeseire, topp 3-plasser og sisteplasser, sortert etter snitt.',
+    description: 'Per lag: snittplassering i rundene, antall rundeseire, topp 3-plasser og sisteplasser, sortert etter snitt. Volatilitet er snittet av hvor mange plasser laget flytter seg fra én runde til den neste.',
     inputs: ['gameweeks'],
     fn: (gameweeks) => {
-      const gws = [...new Set(gameweeks.map((r) => Number(r.gw)))];
+      const gws = [...new Set(gameweeks.map((r) => Number(r.gw)))].sort((a, b) => a - b);
       const t = {};
       for (const g of gws) {
         const rows = gameweeks.filter((r) => Number(r.gw) === g);
         const n = rows.length;
         for (const r of rows) {
           const p = 1 + rows.filter((o) => Number(o.netto) > Number(r.netto)).length;
-          const s = t[r.lag] || (t[r.lag] = {lag: r.lag, lagnavn: r.lagnavn, sum: 0, n: 0, seire: 0, topp3: 0, sist: 0});
+          const s = t[r.lag] || (t[r.lag] = {lag: r.lag, lagnavn: r.lagnavn, sum: 0, n: 0, seire: 0, topp3: 0, sist: 0, forrige: null, hopp: 0, maks_hopp: 0});
+          if (s.forrige !== null) { s.hopp += Math.abs(p - s.forrige); s.maks_hopp = Math.max(s.maks_hopp, Math.abs(p - s.forrige)); }
+          s.forrige = p;
           s.sum += p; s.n += 1; if (p === 1) s.seire += 1; if (p <= 3) s.topp3 += 1;
           if (!rows.some((o) => Number(o.netto) < Number(r.netto))) s.sist += 1;
         }
       }
-      return Object.values(t).map((s) => ({lag: s.lag, lagnavn: s.lagnavn, snitt: Math.round((s.sum / s.n) * 100) / 100, runder: s.n, seire: s.seire, topp3: s.topp3, sist: s.sist}))
+      return Object.values(t).map((s) => ({lag: s.lag, lagnavn: s.lagnavn, snitt: Math.round((s.sum / s.n) * 100) / 100, runder: s.n, seire: s.seire, topp3: s.topp3, sist: s.sist, volatilitet: s.n > 1 ? Math.round((s.hopp / (s.n - 1)) * 100) / 100 : 0, maks_hopp: s.maks_hopp}))
         .sort((a, b) => a.snitt - b.snitt || b.seire - a.seire);
     }
+  });
+
+  dash.draw('rp-vol', (el) => {
+    const s = dash.data('rundeplass_snitt');
+    el.replaceChildren();
+    if (s.status !== 'ok' || !s.data.length) { el.textContent = '—'; return; }
+    const list = s.data.slice().sort((a, b) => b.volatilitet - a.volatilitet);
+    const max = list[0].volatilitet || 1;
+    list.forEach((r, i) => {
+      const row = document.createElement('div'); row.className = 'fp-vol-row';
+      const nr = document.createElement('span'); nr.textContent = i + 1 + '.';
+      const nm = document.createElement('span'); nm.textContent = r.lag;
+      const track = document.createElement('span');
+      const bar = document.createElement('div'); bar.className = 'fp-vol-bar'; bar.style.width = (r.volatilitet / max) * 100 + '%'; track.append(bar);
+      const v = document.createElement('b'); v.textContent = new Intl.NumberFormat('nb-NO', {minimumFractionDigits: 1, maximumFractionDigits: 1}).format(r.volatilitet);
+      v.dataset.source = 'rundeplass_snitt'; v.dataset.field = 'volatilitet'; v.dataset.where = 'lag=' + encodeURIComponent(r.lag);
+      row.title = 'Største hopp: ' + r.maks_hopp + ' plasser';
+      row.append(nr, nm, track, v); el.append(row);
+    });
   });
 
   dash.draw('rp-chart', (el) => {
