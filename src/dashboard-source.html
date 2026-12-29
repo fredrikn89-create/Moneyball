@@ -1748,7 +1748,7 @@
 </script>
 
 <script>
-  window.fpFhData = {runde: 9, lag: {Henrik: {fh: 74, keep: 62}, 'Næss': {fh: 67, keep: 58}}};
+  window.fpFhData = {lag: {Henrik: {fh: 74, keep: 62}, 'Næss': {fh: 67, keep: 58}, Morten: {fh: 67, keep: 48}, Eirik: {fh: 44, keep: 85}, Hakki: {fh: 81, keep: 81}, Cedric: {fh: 54, keep: 86}}};
   dash.draw('fh-effekt', (el) => {
     const d = dash.data('chipliga');
     el.replaceChildren();
@@ -1772,7 +1772,7 @@
       row.append(bars, mk('div', 'fp-fhe-d ' + (r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : ''), (r.diff > 0 ? '+' : r.diff < 0 ? '−' : '') + Math.abs(r.diff)));
       el.append(row);
     }
-    el.append(mk('p', 'fp-note', 'Beregnet av laget fra runde 8 med automatiske bytter fra benken for spillere uten poeng. Kapteinen er antatt å være Haaland.'));
+    el.append(mk('p', 'fp-note', 'Beregnet av laget fra runden før Free Hit, med kapteinen antatt å være Haaland. R9 (Henrik og Næss) bruker elleveren de faktisk hadde satt opp, med automatiske bytter fra benken. R14, R15 og R17 bruker best mulige elleve fra troppen, så for Morten, Eirik, Hakki og Cedric er «Beholdt» et tak.'));
   });
 </script>
 
